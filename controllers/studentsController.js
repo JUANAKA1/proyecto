@@ -5,12 +5,9 @@ class StudentsController {
 
   consultStudents(req, res) {
     try {
-      db.query(`SELECT * FROM students `, (err, rows) => {
-        if (err) {
-          res.status(400).send(err.message);
-        }
-
-        res.status(200).json(rows);
+      db.query(`SELECT * FROM students`, (err, result) => {
+        if (err) return res.status(400).send(err.message);
+        res.status(200).json(result);
       });
     } catch (err) {
       res.status(500).send(err.message);
@@ -20,11 +17,11 @@ class StudentsController {
   consultStudentById(req, res) {
     const { id } = req.params;
     try {
-      db.query(`SELECT * FROM students WHERE id = ?`, [id], (err, rows) => {
-        if (err) {
-          res.status(400).send(err.message);
-        }
-        res.status(200).json(rows);
+      db.query(`SELECT * FROM students WHERE id = ?`, [id], (err, result) => {
+        if (err) return res.status(400).send(err.message);
+        if (result.length === 0)
+          return res.status(404).json({ msg: "Estudiante no encontrado" });
+        res.status(200).json(result[0]);
       });
     } catch (err) {
       res.status(500).send(err.message);
@@ -35,14 +32,11 @@ class StudentsController {
     try {
       const { dni, nombre, apellido, email } = req.body;
       db.query(
-        `INSERT INTO students (id, dni, nombre, apellido, email) VALUES (NULL,?,?,?,?)`,
+        `INSERT INTO students (dni, nombre, apellido, email) VALUES (?,?,?,?)`,
         [dni, nombre, apellido, email],
-        (err, rows) => {
-          if (err) {
-            res.status(400).send(err.message);
-          }
-
-          res.status(201).json({ id: rows.insertId });
+        (err, result) => {
+          if (err) return res.status(400).send(err.message);
+          res.status(201).json({ id: result.insertId });
         }
       );
     } catch (err) {
@@ -51,11 +45,37 @@ class StudentsController {
   }
 
   updateStudent(req, res) {
-    res.json({ msg: "actualizar estudiante" });
+    const { id } = req.params;
+    const { dni, nombre, apellido, email } = req.body;
+
+    try {
+      db.query(
+        `UPDATE students SET dni=?, nombre=?, apellido=?, email=? WHERE id=?`,
+        [dni, nombre, apellido, email, id],
+        (err, result) => {
+          if (err) return res.status(400).send(err.message);
+          if (result.affectedRows === 0)
+            return res.status(404).json({ msg: "Estudiante no encontrado" });
+          res.status(200).json({ msg: "Estudiante actualizado correctamente" });
+        }
+      );
+    } catch (err) {
+      res.status(500).send(err.message);
+    }
   }
 
   deleteStudent(req, res) {
-    res.json({ msg: "eliminar estudiante" });
+    const { id } = req.params;
+    try {
+      db.query(`DELETE FROM students WHERE id = ?`, [id], (err, result) => {
+        if (err) return res.status(400).send(err.message);
+        if (result.affectedRows === 0)
+          return res.status(404).json({ msg: "Estudiante no encontrado" });
+        res.status(200).json({ msg: "Estudiante eliminado correctamente" });
+      });
+    } catch (err) {
+      res.status(500).send(err.message);
+    }
   }
 }
 
